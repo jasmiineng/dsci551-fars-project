@@ -1,110 +1,98 @@
 # DSCI 551 Project: FARS Fatal Crash Database
 
 **Team:** Alexis Meints and Jasmine Ng  
-**Course:** DSCI 551  
-**Project approach:** MySQL database with deeper physical-design and query-processing analysis. We are not using a NoSQL component.
+**Course:** DSCI 551 — Foundations of Data Management  
+**Database:** MySQL  
+**Application:** Streamlit
 
-## Project overview
+## About the project
 
-This project uses data from the National Highway Traffic Safety Administration’s Fatality Analysis Reporting System, or FARS. FARS contains information about fatal motor-vehicle crashes in the United States.
+This project builds a relational database from the National Highway Traffic Safety Administration’s Fatality Analysis Reporting System (FARS). FARS contains records about fatal motor-vehicle crashes in the United States.
 
-We built a MySQL database containing three main entities:
+The database covers **2010 through 2024** and contains three main types of records:
 
-- **Crash:** when and where a crash occurred, weather and lighting conditions, and the number of fatalities
-- **Vehicle:** vehicles involved in each crash, including make, model, body type, speeding, and hit-and-run information
+- **Crash:** where and when a fatal crash occurred, its weather and lighting conditions, and its fatality count
+- **Vehicle:** the vehicles involved in each crash, including make, model, body type, and speeding information
 - **Person:** drivers, passengers, pedestrians, cyclists, and other people involved in each crash
 
-The final database covers **2010 through 2024**. It supports queries about crash locations, yearly trends, time of day, weather, lighting, vehicles, speeding, restraint use, and pedestrian deaths.
+The project also includes a query workload, physical-design experiments, and a small Streamlit application. The experiments study how indexes, selectivity, sorting, joins, grouping, and `LIMIT` affect MySQL execution plans and performance.
 
-The main goal is not simply to summarize crash data. The project demonstrates database design, multi-table SQL queries, indexing, query plans, sorting, joins, aggregation, and physical-design decisions.
+## Data acquisition
 
-## Data-acquisition approach
+The final acquisition pipeline uses two official NHTSA sources:
 
-Our proposal originally planned to use the NHTSA Crash API for the entire dataset. During implementation, we found that the bulk API officially supports data only through 2020 and can occasionally time out on individual requests.
+| Years | Source used |
+|---|---|
+| 2010–2017 | NHTSA Crash API |
+| 2018 | NHTSA annual CSV fallback |
+| 2019–2020 | NHTSA Crash API |
+| 2021–2024 | NHTSA annual CSV downloads |
 
-We therefore created a hybrid acquisition process:
+`01_acquire.py` is the main acquisition script. For years through 2020, it attempts to retrieve Accident, Vehicle, and Person data from the Crash API. If the API response is unavailable or incomplete, the script automatically uses that year’s official annual CSV download. Years after 2020 use the annual downloads.
 
-- **2010–2020:** attempt to collect each state’s Accident, Vehicle, and Person data through the bulk API
-- **API failure:** automatically use that year’s official nationwide CSV download
-- **2021–2024:** use NHTSA’s official annual CSV downloads because these years are not supported by the bulk endpoint
-
-In our completed acquisition:
-
-- 2010–2017 and 2019–2020 came through the API
-- 2018 used the annual CSV fallback after an API request failed
-- 2021–2024 came from the annual CSV downloads
-
-Each year contains the same three required files:
+The script saves the final files in a consistent layout:
 
 ```text
-accident.csv
-vehicle.csv
-person.csv
-```
-
-The script records the method used for each year in:
-
-```text
+data/raw_csv/<year>/accident.csv
+data/raw_csv/<year>/vehicle.csv
+data/raw_csv/<year>/person.csv
 data/raw_csv/<year>/source.txt
 ```
 
-## Project pipeline
+`source.txt` records whether the year came from the Crash API or the annual CSV download.
+
+`01_acquire_csv.py` is also included as an annual-download-only alternative. It is not the main script used to create the mixed-source dataset described above.
+
+## Pipeline
 
 ```text
-NHTSA FARS data
-        |
-        v
-01_acquire_csv.py
-API where supported, annual CSV otherwise
-        |
-        v
-data/raw_csv/<year>/
-Accident, Vehicle, and Person files
-        |
-        v
-02_transform.py
-Clean, combine, validate, and create lookup tables
-        |
-        v
-data/clean/
-Clean CSV files for every database table
-        |
-        v
-schema.sql + 03_load.py
-Create and populate the MySQL database
-        |
-        v
-queries.py + 04_run_workload.py
-Run and save the application query workload
-        |
-        v
-05_experiments.py
-Compare indexes, query plans, and execution performance
-        |
-        v
-app.py
-Streamlit interface used for the project demonstration
+NHTSA Crash API and annual FARS downloads
+                    |
+                    v
+              01_acquire.py
+                    |
+                    v
+          data/raw_csv/<year>/
+                    |
+                    v
+              02_transform.py
+                    |
+                    v
+              data/clean/
+                    |
+                    v
+          schema.sql + 03_load.py
+                    |
+                    v
+       queries.py + 04_run_workload.py
+                    |
+                    v
+             05_experiments.py
+                    |
+                    v
+                  app.py
 ```
 
-## Project files
+## Main files
 
 ```text
 Project/
-├── 01_acquire_csv.py
-├── 02_transform.py
-├── 03_load.py
-├── 04_run_workload.py
-├── 05_experiments.py
-├── app.py
-├── config.py
-├── queries.py
-├── schema.sql
-├── requirements.txt
+├── 01_acquire.py          # Main hybrid API/annual-CSV acquisition pipeline
+├── 01_acquire_csv.py      # Annual-download-only alternative
+├── 02_transform.py        # Cleans, combines, and validates the source files
+├── 03_load.py             # Creates and loads the MySQL database
+├── 04_run_workload.py     # Runs Q1–Q9 and saves the results
+├── 05_experiments.py      # Runs the physical-design experiments
+├── app.py                 # Streamlit demonstration application
+├── config.py              # Paths, years, and database settings
+├── queries.py             # Shared parameterized SQL workload
+├── schema.sql             # MySQL schema, keys, constraints, and indexes
+├── workload.sql           # Workload queries for MySQL Workbench
+├── requirements.txt       # Python packages
 ├── README.md
 ├── data/
-│   ├── raw_api/
-│   ├── raw_zip/
 │   ├── raw_csv/
+│   ├── raw_zip/
 │   ├── pilot_api/
 │   └── clean/
 └── results/
@@ -112,97 +100,108 @@ Project/
     └── experiments/
 ```
 
-## Requirements
+The large `data/` directory is excluded from GitHub. It can be recreated by running the acquisition and transformation scripts.
 
-The project requires:
+## Requirements
 
 - Python 3.10 or newer
 - MySQL Server 8.0.18 or newer
-- MySQL Workbench
-- Approximately 3–6 GB of available storage
-- An internet connection for data acquisition
+- MySQL Workbench, recommended
+- An internet connection for acquisition
+- Several gigabytes of available storage for the complete dataset
 
 MySQL 8.0.18 or newer is required because the experiments use `EXPLAIN ANALYZE`.
 
-Check the installed MySQL version in Workbench:
+You can check the MySQL version in Workbench with:
 
 ```sql
 SELECT VERSION();
 ```
 
-## Initial setup
+## Setup
 
-### 1. Open Terminal in the project folder
+### 1. Open the project folder
 
 Example:
 
 ```bash
-cd "/Users/jasmineng/Desktop/DSCI 551/Project"
+cd "/Users/yourname/path/to/Project"
 ```
 
-### 2. Create and activate a Python environment
+### 2. Create a Python virtual environment
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install the required packages
+### 3. Install the Python packages
 
 ```bash
 python3 -m pip install -r requirements.txt
 ```
 
-If needed, the main packages can be installed directly:
+### 4. Create the MySQL project user
 
-```bash
-python3 -m pip install requests curl_cffi pandas sqlalchemy pymysql cryptography streamlit
-```
-
-### 4. Create the project MySQL user
-
-Connect to MySQL as `root` in MySQL Workbench and run:
+Connect to MySQL as an administrator in MySQL Workbench and run:
 
 ```sql
 CREATE USER IF NOT EXISTS 'fars'@'localhost'
 IDENTIFIED BY 'fars551';
 
 GRANT ALL PRIVILEGES ON fars.* TO 'fars'@'localhost';
-
 GRANT RELOAD, PROCESS ON *.* TO 'fars'@'localhost';
 
 FLUSH PRIVILEGES;
 ```
 
-The matching settings are stored in `config.py`:
-
-```python
-mysql_username = "fars"
-mysql_password = "fars551"
-mysql_database_name = "fars"
-```
-
-## Running the project
-
-Run the files in numerical order.
-
-### Step 1: Acquire the raw data
-
-Test the API with California 2020:
+The default connection values are stored in `config.py`. They can be overridden with environment variables:
 
 ```bash
-python3 01_acquire_csv.py --pilot
+export FARS_DB_HOST='localhost'
+export FARS_DB_PORT='3306'
+export FARS_DB_USER='fars'
+export FARS_DB_PASSWORD='fars551'
+export FARS_DB_NAME='fars'
 ```
 
-Run the complete 2010–2024 acquisition:
+If your local MySQL password is different, change only `FARS_DB_PASSWORD`.
+
+## Run the complete project
+
+Run the scripts in numerical order.
+
+### Step 1: Acquire the data
+
+Test the API using California 2020:
+
+```bash
+python3 01_acquire.py --pilot
+```
+
+Acquire the full 2010–2024 dataset:
+
+```bash
+python3 01_acquire.py
+```
+
+Acquire a custom year range:
+
+```bash
+python3 01_acquire.py --years 2018 2024
+```
+
+The acquisition is resumable. Completed files are reused, and each year’s `source.txt` records the source that was used.
+
+To use only the official annual downloads instead of the hybrid process, run the optional alternative:
 
 ```bash
 python3 01_acquire_csv.py
 ```
 
-The full acquisition is resumable. Existing completed years and valid API responses are reused.
+Do not run both acquisition scripts unless you intentionally want to replace or compare the raw files.
 
-### Step 2: Clean and transform the data
+### Step 2: Transform the data
 
 ```bash
 python3 02_transform.py
@@ -210,39 +209,27 @@ python3 02_transform.py
 
 This step:
 
-- Combines all available years
-- Keeps the fields needed by the database
-- Standardizes column names and data types
-- Removes duplicate records
-- Converts invalid numeric placeholders into missing values
-- Creates lookup tables
-- Assigns `crash_id`, `vehicle_id`, and `person_id`
-- Validates relationships among the tables
+- combines the available years;
+- standardizes columns and data types;
+- converts invalid numeric placeholders to missing values;
+- retains meaningful coded categories such as Unknown;
+- removes duplicate natural keys;
+- creates lookup tables;
+- assigns `crash_id`, `vehicle_id`, and `person_id`;
+- validates crash, vehicle, and person relationships; and
+- writes the clean CSV files used by MySQL.
 
-Before continuing, confirm that the output ends with:
+Before continuing, confirm that the script reports a successful transformation and no unresolved crash relationships.
 
-```text
-transformation finished successfully
-```
-
-Also check the relationship results:
-
-```text
-vehicles without a crash (dropped): 0
-persons without a crash (dropped): 0
-```
-
-### Step 3: Build the MySQL database
+### Step 3: Create and load MySQL
 
 ```bash
 python3 03_load.py
 ```
 
-This runs `schema.sql`, creates the database tables, and loads the clean CSV files.
+This script runs `schema.sql`, creates the tables, and loads the clean CSV files. Lookup and parent tables are loaded before child tables so foreign-key constraints remain enabled.
 
-The script loads parent tables before child tables so MySQL can enforce all foreign-key relationships.
-
-**Warning:** `schema.sql` drops and recreates the `fars` database. Running this step replaces the existing database.
+> **Warning:** The load process recreates the `fars` database. Running it replaces the existing database.
 
 ### Step 4: Run the query workload
 
@@ -250,17 +237,16 @@ The script loads parent tables before child tables so MySQL can enforce all fore
 python3 04_run_workload.py
 ```
 
-This:
+This script:
 
-- Runs every query stored in `queries.py`
-- Prints the first 10 rows
-- Measures the query’s round-trip time
-- Saves complete results under `results/workload/`
-- Creates `workload.sql` for MySQL Workbench
+- runs every query defined in `queries.py`;
+- prints sample results and timing information;
+- saves full results under `results/workload/`; and
+- writes `workload.sql` for MySQL Workbench.
 
-### Step 5: Run the physical-design experiments
+### Step 5: Run the experiments
 
-Run one experiment first:
+Run one experiment:
 
 ```bash
 python3 05_experiments.py E1
@@ -272,9 +258,7 @@ Run all experiments:
 python3 05_experiments.py
 ```
 
-The complete experiment run may take 10–20 minutes because MySQL repeatedly builds indexes and executes `EXPLAIN ANALYZE`.
-
-Results are saved under:
+Results are saved in:
 
 ```text
 results/experiments/experiment_results.csv
@@ -282,224 +266,138 @@ results/experiments/experiment_results_full.json
 results/experiments/report.md
 ```
 
-The script removes its temporary `experiment_` indexes when it finishes.
+The experiment runner creates temporary indexes, collects repeated measurements and execution plans, and removes its temporary indexes when it finishes.
 
-### Step 6: Start the Streamlit app
+### Step 6: Start the app
 
 ```bash
 python3 -m streamlit run app.py
 ```
 
-Open the app at:
+Open the URL printed in Terminal, normally:
 
 ```text
 http://localhost:8501
 ```
 
-Keep the Terminal window open while the app is running. Press `Control + C` to stop it.
+Keep Terminal open while Streamlit is running. Press `Control + C` to stop it.
+
+If the database is already loaded, you do not need to rerun acquisition, transformation, or loading before reopening the app.
 
 ## Database design
 
-The database contains three main tables:
+The core relationships are:
 
 ```text
-Crash
-├── can have many Vehicles
-└── can have many People
-
-Vehicle
-└── can have many People
+Crash 1 ── N Vehicle
+Crash 1 ── N Person
+Vehicle 1 ── N Person
 ```
 
-People such as pedestrians and cyclists are connected to a crash but not a vehicle. For this reason, `person.vehicle_id` is allowed to be `NULL`.
+`person.vehicle_id` is nullable because pedestrians, cyclists, and other non-occupants belong to a crash but are not associated with a vehicle.
 
-The database also includes lookup tables for:
+Lookup tables store the labels for state, county, weather, lighting, vehicle make and model, body type, person type, injury severity, and restraint use.
 
-- State
-- County
-- Weather
-- Lighting condition
-- Vehicle make
-- Vehicle make and model
-- Body type
-- Person type
-- Injury severity
-- Restraint use
+Important design choices include:
 
-These lookup tables avoid storing the same descriptive text in hundreds of thousands of rows.
-
-## Important design decisions
-
-| Decision | Reason |
-|---|---|
-| Hybrid API and CSV acquisition | The bulk API supports only 2010–2020 and may time out. Annual CSV files provide the complete newer data. |
-| Raw API JSON and annual ZIP files are preserved | The acquisition and cleaning process can be repeated without changing the original source files. |
-| Separate Crash, Vehicle, and Person tables | One crash can involve multiple vehicles and people, so the data naturally forms one-to-many relationships. |
-| Surrogate integer IDs | Short integer primary keys make relationships and secondary indexes smaller and easier to manage. |
-| Natural keys remain unique | FARS identifiers such as year, case number, vehicle number, and person number are still enforced. |
-| Lookup tables | Coded values and their descriptions are stored once, which keeps the schema normalized. |
-| Invalid measurement codes become `NULL` | Values such as age `999` should not be included in averages or treated as real ages. |
-| Unknown category codes are retained | “Unknown” weather or restraint use is still a meaningful recorded category. |
-| `person.vehicle_id` can be `NULL` | Pedestrians and cyclists are involved in a crash but are not occupants of a vehicle. |
-| Foreign-key indexes | InnoDB requires appropriate indexes to enforce foreign-key relationships. |
+- integer surrogate primary keys for compact relationships and secondary indexes;
+- unique natural keys to preserve FARS identities;
+- foreign keys and `CHECK` constraints for integrity;
+- normalized lookup tables for coded categories;
+- `NULL` for invalid or unknown numeric measurements; and
+- retained Unknown categories when the category itself remains meaningful.
 
 ## Query workload
 
-The database answers the following questions:
+The workload contains ten parameterized queries:
 
-- **Q1:** Which counties had the most fatal crashes?
-- **Q2:** How have fatal crashes and deaths changed over time?
-- **Q3:** On which days and hours do fatal crashes happen most often?
-- **Q4:** Which weather and lighting conditions are most common?
-- **Q5:** Which vehicle makes and models appear most frequently?
-- **Q5b:** Which vehicle body types appear most frequently, and how often is speeding involved?
-- **Q6:** How does restraint use vary among occupants who were killed?
-- **Q7:** What are the most recent fatal crashes in a selected state?
-- **Q8:** Which states have the highest percentage of speeding involvement?
-- **Q9:** How do pedestrian deaths vary by lighting condition and year?
+- **Q1:** Counties with the most fatal crashes
+- **Q2:** Fatal crashes and deaths over time
+- **Q3:** Days and hours with the most fatal crashes
+- **Q4:** Weather and lighting combinations
+- **Q5:** Vehicle makes and models
+- **Q5b:** Body types and speeding involvement
+- **Q6:** Restraint use among killed occupants
+- **Q7:** Most recent fatal crashes in a state
+- **Q8:** Speeding involvement by state
+- **Q9:** Pedestrian deaths by lighting and year
 
-These queries use filtering, multi-table joins, `GROUP BY`, aggregation, sorting, window functions, and limits.
+The queries demonstrate filtering, joins, grouping, aggregation, conditional aggregation, sorting, window functions, `HAVING`, and `LIMIT`.
 
 ## Physical-design experiments
 
-The project uses five experiments to compare alternative database designs.
-
-| Experiment | Main concept | Designs compared |
+| Experiment | Focus | Main alternatives |
 |---|---|---|
-| E1 | Filtering and selectivity | No helpful index, `(state_code, crash_year)`, and a covering index |
-| E2 | `ORDER BY` and `LIMIT` | Table scan with filesort versus `(state_code, crash_date)` |
-| E3 | Sorting and memory | 32 KB buffer, 16 MB buffer, and `(injury_severity_code, age)` |
-| E4 | Multi-table joins | Baseline indexes, crash filtering index, and a covering person index |
-| E5 | `GROUP BY` aggregation | No make index, existing make-model index, and make-only index |
+| E1 | Selection, grouping, and selectivity | No helpful index; state/year index; covering index |
+| E2 | `ORDER BY` and `LIMIT` | Table scan and filesort; state/date index |
+| E3 | Internal and external sorting | 32 KB buffer; 16 MB buffer; injury/age index |
+| E4 | Join processing | Baseline; crash filtering index; covering person index |
+| E5 | `GROUP BY` | No make index; existing make/model index; make-only index |
 
-For every design, the script records:
+Each reported result uses a warm-up run followed by five measured `EXPLAIN ANALYZE` executions. The experiment report records the median time, selected access path, indexes, estimated and actual rows, sorting behavior, temporary-table behavior, join strategy, and full plan.
 
-- Access path
-- Index selected by MySQL
-- Estimated rows
-- Actual execution time
-- Rows read by the storage engine
-- Filesort usage
-- Temporary-table usage
-- Join algorithm
-- Full `EXPLAIN ANALYZE` plan
+## Streamlit application
 
-Queries are run once before timing to warm the MySQL buffer pool. Each measured result is the median of five `EXPLAIN ANALYZE` executions.
+The application retrieves its results from MySQL and includes four main areas:
 
-The optimizer does not always select the plan predicted by theory. Our conclusions should therefore be based on the actual plans and measurements generated on our computers.
+- **Project and database:** database size, tables, indexes, acquisition details, and one related crash/vehicle/person example
+- **Query workload:** filters, representative SQL queries, results, charts, `EXPLAIN`, and `EXPLAIN ANALYZE`
+- **Live index comparison:** a controlled before-and-after index experiment with cleanup
+- **Experiment results:** saved E1–E5 measurements and interpretations
 
-## Streamlit demo
-
-The app contains four pages:
-
-### Overview
-
-Shows:
-
-- Database row counts
-- Year range
-- Table and index sizes
-- Current indexes
-- One example crash with its related vehicles and people
-
-### SQL queries
-
-Allows the user to:
-
-- Select a project question
-- Change state and year filters
-- Run the SQL
-- View the results
-- View a chart when applicable
-- View `EXPLAIN` and `EXPLAIN ANALYZE`
-
-### Index test
-
-Provides a live before-and-after index demonstration:
-
-1. Run a query without a temporary demo index.
-2. Create a `demo_` index.
-3. Run the same query again.
-4. Compare the plans and execution times.
-5. Remove the temporary index.
-
-### Experiment results
-
-Displays the results generated by `05_experiments.py`, including execution time, rows read, access paths, sorting, temporary tables, and join methods.
-
-## Suggested demo order
-
-| Demo section | What to show | Presenter |
-|---|---|---|
-| Data acquisition | Run the API pilot, show annual source files, and explain the hybrid approach | Alexis |
-| Transformation | Explain cleaning, keys, missing values, and relationship checks | Alexis |
-| Database | Use the Overview page to show tables, sizes, relationships, and sample records | Jasmine |
-| Query workload | Run Q1, Q5, and Q6 with different filters | Jasmine |
-| Physical design | Use the Index test page for a before-and-after comparison | Alexis |
-| Query processing | Show E3 sorting results and E4 join results | Both |
-| Questions | Both team members should understand the complete pipeline | Both |
+The app is intentionally simple because the main focus of the project is database design and query processing rather than frontend development.
 
 ## Troubleshooting
 
-### Python command not found
+### MySQL connection fails
 
-Use:
+Confirm that MySQL Server is running and that the values in `config.py` or the `FARS_DB_*` environment variables match your local MySQL account.
 
-```bash
-python3
-```
-
-instead of:
-
-```bash
-python
-```
-
-### Missing Python package
-
-Reinstall the requirements:
+### A Python package is missing
 
 ```bash
 python3 -m pip install -r requirements.txt
 ```
 
-### MySQL connection fails
+### Acquisition stops before finishing
 
-Confirm that MySQL Server is running and that the username and password in `config.py` match the project user.
-
-### Access denied for `fars@localhost`
-
-Run the MySQL user-creation commands again while connected as `root`.
-
-### Acquisition stops
-
-Run the command again:
+Run the main acquisition command again:
 
 ```bash
-python3 01_acquire_csv.py
+python3 01_acquire.py
 ```
 
-Completed API responses and years will be reused.
+The script reuses completed years and falls back to annual downloads when necessary.
 
-### Streamlit command not found
-
-Use:
-
-```bash
-python3 -m streamlit run app.py
-```
-
-### Port 8501 is already being used
-
-Use a different port:
+### Port 8501 is already in use
 
 ```bash
 python3 -m streamlit run app.py --server.port 8502
 ```
 
-### Experiment script stops
+Then open:
 
-Experimental indexes normally begin with `experiment_`. The script attempts to remove them automatically after a failure. They can also be inspected in MySQL Workbench using:
+```text
+http://localhost:8502
+```
+
+### Streamlit was suspended with Control + Z
+
+Check background jobs:
+
+```bash
+jobs
+```
+
+Stop the suspended job using the number shown by `jobs`:
+
+```bash
+kill %1
+```
+
+Restart Streamlit and use `Control + C` when you want to stop it.
+
+### Inspect leftover experiment indexes
 
 ```sql
 SELECT
@@ -509,3 +407,7 @@ FROM information_schema.statistics
 WHERE table_schema = 'fars'
   AND index_name LIKE 'experiment\\_%';
 ```
+
+## Repository note
+
+The repository includes the project code, schema, query definitions, saved workload results, and experiment outputs. Large raw and clean data files are excluded because they can be reproduced from official NHTSA sources using `01_acquire.py` and the remaining pipeline scripts.
