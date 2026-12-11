@@ -43,3 +43,6 @@ data/
 # Local files
 .agents/
 .Rhistory
+
+# Documentation kept locally
+Documentation/
