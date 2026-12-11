@@ -1,0 +1,16 @@
+weather_name,light_name,crashes,pct_of_crashes
+Clear,Daylight,63258,33.43
+Clear,Dark - Not Lighted,36875,19.49
+Clear,Dark - Lighted,31376,16.58
+Cloudy,Daylight,11870,6.27
+Cloudy,Dark - Not Lighted,6573,3.47
+Rain,Daylight,4952,2.62
+Cloudy,Dark - Lighted,4415,2.33
+Rain,Dark - Not Lighted,3943,2.08
+Not Reported,Daylight,3605,1.91
+Clear,Dusk,3528,1.86
+Rain,Dark - Lighted,3120,1.65
+Clear,Dawn,2245,1.19
+Not Reported,Dark - Not Lighted,1898,1.0
+Clear,Dark - Unknown Lighting,1305,0.69
+Not Reported,Dark - Lighted,1305,0.69

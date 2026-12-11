@@ -1,0 +1,45 @@
+# Mac files
+.DS_Store
+
+# Python temporary files
+__pycache__/
+*.pyc
+*.pyo
+
+# Python environments
+.venv/
+venv/
+env/
+
+# Password and environment files
+.env
+*.env
+
+# Large datasets
+data/raw/
+data/raw_zip/
+data/raw_csv/
+data/clean/
+data/pilot_api/
+
+# Temporary files
+*.tmp
+
+# Local Streamlit secrets
+.streamlit/secrets.toml
+
+# Exclude all downloaded and generated data
+data/
+
+# Local AI/editor files
+.agents/
+
+# R history
+.Rhistory
+
+# Exclude all generated data
+data/
+
+# Local files
+.agents/
+.Rhistory

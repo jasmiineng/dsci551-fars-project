@@ -1,0 +1,306 @@
+experiment,variant,condition,matching_rows,selectivity,access_path,estimated_rows,extra,filesort,temp_table,covering,backward_scan,join_algorithm,median_ms,min_ms,max_ms,rows_read,index_build_s,sort_merge_passes,initial_runs_spilled,peak_sort_memory,sql
+E1,no helpful index,"small state, one year",28,5e-05,crash:ALL(no index),507686,crash: Using where; Using temporary; Using filesort,True,True,False,False,,71.6,70.6,74.3,509919,0.0,,,,"
+                SELECT
+                    county_code,
+                    COUNT(*) AS crashes,
+                    SUM(fatality_count) AS deaths
+                FROM crash
+                IGNORE INDEX (idx_crash_county, uk_crash_natural)
+                WHERE state_code = 11
+                  AND crash_year BETWEEN
+                      2022
+                      AND 2022
+                GROUP BY county_code
+                ORDER BY crashes DESC
+                LIMIT 10
+            "
+E1,no helpful index,"large state, all years",50213,0.09848,crash:ALL(no index),508349,crash: Using where; Using temporary; Using filesort,True,True,False,False,,77.9,77.3,80.4,560161,0.0,,,,"
+                SELECT
+                    county_code,
+                    COUNT(*) AS crashes,
+                    SUM(fatality_count) AS deaths
+                FROM crash
+                IGNORE INDEX (idx_crash_county, uk_crash_natural)
+                WHERE state_code = 6
+                  AND crash_year BETWEEN
+                      2010
+                      AND 2024
+                GROUP BY county_code
+                ORDER BY crashes DESC
+                LIMIT 10
+            "
+E1,state and year index,"small state, one year",28,5e-05,crash:ref(experiment_crash_state_year),28,crash: Using temporary; Using filesort,True,True,False,False,,0.02,0.02,0.02,59,0.35,,,,"
+                SELECT
+                    county_code,
+                    COUNT(*) AS crashes,
+                    SUM(fatality_count) AS deaths
+                FROM crash
+                IGNORE INDEX (idx_crash_county, uk_crash_natural)
+                WHERE state_code = 11
+                  AND crash_year BETWEEN
+                      2022
+                      AND 2022
+                GROUP BY county_code
+                ORDER BY crashes DESC
+                LIMIT 10
+            "
+E1,state and year index,"large state, all years",50213,0.09848,crash:range(experiment_crash_state_year),95090,crash: Using index condition; Using temporary; Using filesort,True,True,True,False,,38.1,38.1,38.3,100486,0.33,,,,"
+                SELECT
+                    county_code,
+                    COUNT(*) AS crashes,
+                    SUM(fatality_count) AS deaths
+                FROM crash
+                IGNORE INDEX (idx_crash_county, uk_crash_natural)
+                WHERE state_code = 6
+                  AND crash_year BETWEEN
+                      2010
+                      AND 2024
+                GROUP BY county_code
+                ORDER BY crashes DESC
+                LIMIT 10
+            "
+E1,covering index,"small state, one year",28,5e-05,crash:ref(experiment_crash_covering),28,crash: Using index; Using temporary; Using filesort,True,True,True,False,,0.01,0.01,0.01,29,0.42,,,,"
+                SELECT
+                    county_code,
+                    COUNT(*) AS crashes,
+                    SUM(fatality_count) AS deaths
+                FROM crash
+                IGNORE INDEX (idx_crash_county, uk_crash_natural)
+                WHERE state_code = 11
+                  AND crash_year BETWEEN
+                      2022
+                      AND 2022
+                GROUP BY county_code
+                ORDER BY crashes DESC
+                LIMIT 10
+            "
+E1,covering index,"large state, all years",50213,0.09848,crash:range(experiment_crash_covering),97646,crash: Using where; Using index; Using temporary; Using filesort,True,True,True,False,,14.0,14.0,14.2,100486,0.42,,,,"
+                SELECT
+                    county_code,
+                    COUNT(*) AS crashes,
+                    SUM(fatality_count) AS deaths
+                FROM crash
+                IGNORE INDEX (idx_crash_county, uk_crash_natural)
+                WHERE state_code = 6
+                  AND crash_year BETWEEN
+                      2010
+                      AND 2024
+                GROUP BY county_code
+                ORDER BY crashes DESC
+                LIMIT 10
+            "
+E2,table scan and filesort,california limit 20,50213,0.09848,crash:ALL(no index),508254,crash: Using where; Using filesort,True,False,False,False,,74.6,74.4,76.8,509889,0.0,,,,"
+                SELECT
+                    crash_id,
+                    crash_date,
+                    county_code,
+                    fatality_count
+                FROM crash
+                IGNORE INDEX (idx_crash_county, uk_crash_natural)
+                WHERE state_code =
+                    6
+                ORDER BY
+                    crash_date DESC,
+                    crash_id DESC
+                LIMIT 20
+            "
+E2,table scan and filesort,california limit 20000,50213,0.09848,crash:ALL(no index),508349,crash: Using where; Using filesort,True,False,False,False,,82.0,81.9,83.2,509889,0.0,,,,"
+                SELECT
+                    crash_id,
+                    crash_date,
+                    county_code,
+                    fatality_count
+                FROM crash
+                IGNORE INDEX (idx_crash_county, uk_crash_natural)
+                WHERE state_code =
+                    6
+                ORDER BY
+                    crash_date DESC,
+                    crash_id DESC
+                LIMIT 20000
+            "
+E2,state and date index,california limit 20,50213,0.09848,crash:ref(experiment_crash_state_date),103352,crash: Backward index scan,False,False,False,True,,2.09,2.08,2.17,20,0.34,,,,"
+                SELECT
+                    crash_id,
+                    crash_date,
+                    county_code,
+                    fatality_count
+                FROM crash
+                IGNORE INDEX (idx_crash_county, uk_crash_natural)
+                WHERE state_code =
+                    6
+                ORDER BY
+                    crash_date DESC,
+                    crash_id DESC
+                LIMIT 20
+            "
+E2,state and date index,california limit 20000,50213,0.09848,crash:ref(experiment_crash_state_date),103352,crash: Backward index scan,False,False,False,True,,14.0,13.9,14.0,20000,0.34,,,,"
+                SELECT
+                    crash_id,
+                    crash_date,
+                    county_code,
+                    fatality_count
+                FROM crash
+                IGNORE INDEX (idx_crash_county, uk_crash_natural)
+                WHERE state_code =
+                    6
+                ORDER BY
+                    crash_date DESC,
+                    crash_id DESC
+                LIMIT 20000
+            "
+E3,32 KB sort buffer,all people killed,554087,0.4415,person:ALL(no index),1252691,person: Using where; Using filesort,True,False,False,False,,334.0,332.0,341.0,1255015,0.0,118.0,,,"
+        SELECT
+            person_id,
+            crash_id,
+            age,
+            sex,
+            restraint_use_code
+        FROM person
+        IGNORE INDEX (idx_person_injury)
+        WHERE injury_severity_code = 4
+        ORDER BY age DESC, person_id DESC
+    "
+E3,16 MB sort buffer,all people killed,554087,0.4415,person:ALL(no index),1252360,person: Using where; Using filesort,True,False,False,False,,327.0,324.0,370.0,1255015,0.0,1.0,,,"
+        SELECT
+            person_id,
+            crash_id,
+            age,
+            sex,
+            restraint_use_code
+        FROM person
+        IGNORE INDEX (idx_person_injury)
+        WHERE injury_severity_code = 4
+        ORDER BY age DESC, person_id DESC
+    "
+E3,injury and age index,all people killed,554087,0.4415,person:ref(experiment_person_injury_age),626180,person: Backward index scan,False,False,False,True,,465.0,464.0,473.0,554088,0.72,0.0,,,"
+                SELECT
+                    person_id,
+                    crash_id,
+                    age,
+                    sex,
+                    restraint_use_code
+                FROM person
+                WHERE injury_severity_code = 4
+                ORDER BY age DESC, person_id DESC
+            "
+E4,baseline indexes,dc during 2022,28,5e-05,c:ref(idx_crash_county) -> p:ref(uk_person_natural) -> r:eq_ref(PRIMARY),418 / 2 / 1,c: Using where; Using temporary; Using filesort | p: Using where,True,True,False,False,nested loop,0.35,0.33,0.38,587,0.0,,,,"
+                SELECT
+                    r.restraint_use_name,
+                    COUNT(*) AS people_killed
+                FROM crash AS c
+                JOIN person AS p
+                    ON p.crash_id = c.crash_id
+                JOIN restraint_use AS r
+                    ON r.restraint_use_code =
+                       p.restraint_use_code
+                WHERE c.state_code = 11 AND c.crash_year = 2022
+                  AND p.injury_severity_code = 4
+                GROUP BY r.restraint_use_name
+                ORDER BY people_killed DESC
+            "
+E4,baseline indexes,all states and years,509887,1.0,c:range(uk_crash_natural) -> p:ref(uk_person_natural) -> r:eq_ref(PRIMARY),254411 / 2 / 1,c: Using where; Using index; Using temporary; Using filesort | p: Using where,True,True,True,False,nested loop,1573.0,1570.0,1585.0,3204551,0.0,,,,"
+                SELECT
+                    r.restraint_use_name,
+                    COUNT(*) AS people_killed
+                FROM crash AS c
+                JOIN person AS p
+                    ON p.crash_id = c.crash_id
+                JOIN restraint_use AS r
+                    ON r.restraint_use_code =
+                       p.restraint_use_code
+                WHERE c.crash_year BETWEEN 2010 AND 2024
+                  AND p.injury_severity_code = 4
+                GROUP BY r.restraint_use_name
+                ORDER BY people_killed DESC
+            "
+E4,crash state and year index,dc during 2022,28,5e-05,c:ref(experiment_crash_state_year) -> p:ref(uk_person_natural) -> r:eq_ref(PRIMARY),28 / 2 / 1,c: Using index; Using temporary; Using filesort | p: Using where,True,True,True,False,nested loop,0.1,0.1,0.11,197,0.35,,,,"
+                SELECT
+                    r.restraint_use_name,
+                    COUNT(*) AS people_killed
+                FROM crash AS c
+                JOIN person AS p
+                    ON p.crash_id = c.crash_id
+                JOIN restraint_use AS r
+                    ON r.restraint_use_code =
+                       p.restraint_use_code
+                WHERE c.state_code = 11 AND c.crash_year = 2022
+                  AND p.injury_severity_code = 4
+                GROUP BY r.restraint_use_name
+                ORDER BY people_killed DESC
+            "
+E4,crash state and year index,all states and years,509887,1.0,c:range(uk_crash_natural) -> p:ref(uk_person_natural) -> r:eq_ref(PRIMARY),254411 / 2 / 1,c: Using where; Using index; Using temporary; Using filesort | p: Using where,True,True,True,False,nested loop,1572.0,1558.0,1594.0,3204551,0.34,,,,"
+                SELECT
+                    r.restraint_use_name,
+                    COUNT(*) AS people_killed
+                FROM crash AS c
+                JOIN person AS p
+                    ON p.crash_id = c.crash_id
+                JOIN restraint_use AS r
+                    ON r.restraint_use_code =
+                       p.restraint_use_code
+                WHERE c.crash_year BETWEEN 2010 AND 2024
+                  AND p.injury_severity_code = 4
+                GROUP BY r.restraint_use_name
+                ORDER BY people_killed DESC
+            "
+E4,crash and covering person indexes,dc during 2022,28,5e-05,c:ref(experiment_crash_state_year) -> p:ref(experiment_person_covering) -> r:eq_ref(PRIMARY),28 / 1 / 1,c: Using index; Using temporary; Using filesort | p: Using where; Using index,True,True,True,False,nested loop,0.05,0.05,0.06,147,1.03,,,,"
+                SELECT
+                    r.restraint_use_name,
+                    COUNT(*) AS people_killed
+                FROM crash AS c
+                JOIN person AS p
+                    ON p.crash_id = c.crash_id
+                JOIN restraint_use AS r
+                    ON r.restraint_use_code =
+                       p.restraint_use_code
+                WHERE c.state_code = 11 AND c.crash_year = 2022
+                  AND p.injury_severity_code = 4
+                GROUP BY r.restraint_use_name
+                ORDER BY people_killed DESC
+            "
+E4,crash and covering person indexes,all states and years,509887,1.0,c:range(uk_crash_natural) -> p:ref(experiment_person_covering) -> r:eq_ref(PRIMARY),253938 / 1 / 1,c: Using where; Using index; Using temporary; Using filesort | p: Using where; Using index,True,True,True,False,nested loop,846.0,842.0,853.0,2503006,1.03,,,,"
+                SELECT
+                    r.restraint_use_name,
+                    COUNT(*) AS people_killed
+                FROM crash AS c
+                JOIN person AS p
+                    ON p.crash_id = c.crash_id
+                JOIN restraint_use AS r
+                    ON r.restraint_use_code =
+                       p.restraint_use_code
+                WHERE c.crash_year BETWEEN 2010 AND 2024
+                  AND p.injury_severity_code = 4
+                GROUP BY r.restraint_use_name
+                ORDER BY people_killed DESC
+            "
+E5,no usable make index,all vehicles,775859,1.0,vehicle:ALL(no index),774487,vehicle: Using temporary; Using filesort,True,True,False,False,,135.0,134.0,137.0,1551801,0.0,,,,"
+            SELECT
+                make_code,
+                COUNT(*) AS vehicles
+            FROM vehicle
+            IGNORE INDEX (idx_vehicle_make_model)
+            GROUP BY make_code
+            ORDER BY vehicles DESC
+            LIMIT 15
+        "
+E5,baseline make-model index,all vehicles,775859,1.0,vehicle:index(idx_vehicle_make_model),774177,vehicle: Using index; Using temporary; Using filesort,True,True,True,False,,69.4,68.8,70.5,775860,0.0,,,,"
+            SELECT
+                make_code,
+                COUNT(*) AS vehicles
+            FROM vehicle
+            
+            GROUP BY make_code
+            ORDER BY vehicles DESC
+            LIMIT 15
+        "
+E5,single-column make index,all vehicles,775859,1.0,vehicle:index(experiment_vehicle_make),774487,vehicle: Using index; Using temporary; Using filesort,True,True,True,False,,67.4,67.3,67.5,775860,0.46,,,,"
+            SELECT
+                make_code,
+                COUNT(*) AS vehicles
+            FROM vehicle
+            
+            GROUP BY make_code
+            ORDER BY vehicles DESC
+            LIMIT 15
+        "

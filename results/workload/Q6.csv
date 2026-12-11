@@ -1,0 +1,49 @@
+age_group,restraint_use_name,people_killed
+0-15,None Used/Not Applicable,2290
+0-15,Shoulder and Lap Belt Used,1108
+0-15,Reported as Unknown,503
+0-15,Child Restraint Type Unknown,343
+0-15,Child Restraint System - Forward Facing,319
+0-15,Booster Seat,157
+0-15,Child Restraint System - Rear Facing,145
+0-15,Lap Belt Only Used,90
+0-15,Not Reported,58
+0-15,Restraint Used - Type Unknown,23
+0-15,Shoulder Belt Only Used,18
+0-15,Other,7
+16-24,None Used/Not Applicable,17461
+16-24,Shoulder and Lap Belt Used,8474
+16-24,Reported as Unknown,3021
+16-24,Not Reported,186
+16-24,Restraint Used - Type Unknown,178
+16-24,Lap Belt Only Used,120
+16-24,Shoulder Belt Only Used,48
+16-24,Other,11
+16-24,Racing-Style Harness Used,1
+25-44,None Used/Not Applicable,35912
+25-44,Shoulder and Lap Belt Used,14726
+25-44,Reported as Unknown,4919
+25-44,Not Reported,370
+25-44,Restraint Used - Type Unknown,302
+25-44,Lap Belt Only Used,168
+25-44,Shoulder Belt Only Used,110
+25-44,Other,30
+25-44,Racing-Style Harness Used,2
+25-44,Child Restraint Type Unknown,1
+45-64,None Used/Not Applicable,23511
+45-64,Shoulder and Lap Belt Used,13910
+45-64,Reported as Unknown,2959
+45-64,Restraint Used - Type Unknown,238
+45-64,Not Reported,220
+45-64,Lap Belt Only Used,155
+45-64,Shoulder Belt Only Used,90
+45-64,Other,28
+45-64,Racing-Style Harness Used,6
+65+,Shoulder and Lap Belt Used,15916
+65+,None Used/Not Applicable,11005
+65+,Reported as Unknown,1788
+65+,Restraint Used - Type Unknown,267
+65+,Lap Belt Only Used,167
+65+,Not Reported,162
+65+,Shoulder Belt Only Used,122
+65+,Other,38
